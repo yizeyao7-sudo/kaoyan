@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type, Schema } from "@google/genai";
-import { EvaluationResult } from "../types";
+import { EvaluationResult, StrictnessLevel } from "../types";
 
 export interface ModelOption {
   id: string;
@@ -33,6 +33,7 @@ export interface AnalyzeOptions {
   topic?: string;
   notes?: string;
   model?: string;
+  strictness?: StrictnessLevel;
 }
 
 const responseSchema: Schema = {
@@ -161,11 +162,11 @@ function clampScore(value: number, min: number, max: number): number {
 }
 
 function deriveTierFromTotal(total: number): string {
-  if (total >= 140) return "第一档：卓越";
-  if (total >= 130) return "第二档：优秀";
-  if (total >= 120) return "第三档：良好";
-  if (total >= 110) return "第四档：基本合格";
-  return "第五档：不及格";
+  if (total >= 138) return "第一档：卓越";
+  if (total >= 126) return "第二档：优秀";
+  if (total >= 114) return "第三档：良好";
+  if (total >= 102) return "第四档：基本合格";
+  return "第五档：待提升（不及格）";
 }
 
 export function formatGeminiError(error: unknown): string {
@@ -244,52 +245,67 @@ export const analyzeImage = async (
     ? `Additional student context or design intent note: "${options.notes.trim()}". Consider whether the visual execution successfully conveys this intended concept.`
     : "";
 
+  const strictness: StrictnessLevel = options.strictness || "strict";
+
+  const strictnessInstruction =
+    strictness === "ultra"
+      ? `**ULTRA-STRICT ELIMINATION MODE ACTIVE:**
+         - Act as the toughest admissions jury member during final Tsinghua portfolio elimination.
+         - Baseline starting score for every dimension is 58/100. You may only add points when concrete, indisputable craftsmanship and originality are visible.
+         - Ordinary complete student practice drawings must fall between 88 and 106 / 150.
+         - Do NOT award any sub-score >= 82 unless the work exhibits genuine gallery/top-1% exam-winning originality AND near-flawless execution.
+         - Any unfinished areas, muddy colors, cliché studio templates, weak interactive logic, or cluttered typography MUST trigger aggressive deductions (-8 to -20 points per dimension).`
+      : `**STRICT TSINGHUA JURY CALIBRATION:**
+         - In real Tsinghua Academy of Arts entrance exams, over 70% of student works score between 92 and 115 / 150. Do NOT give polite or inflated 80+ sub-scores by default.
+         - Start evaluating each dimension from a 64/100 baseline and require concrete visual evidence in the image to justify higher marks.
+         - Ordinary, safe, or formulaic practice drawings must land in Tier 4 (102–113 / 150) or Tier 5 (<= 101 / 150).`;
+
+  const systemInstruction = `You are a famously rigorous senior professor on the Tsinghua Academy of Arts & Design (清华大学美术学院) Information Art & Design (信息艺术设计) admissions jury.
+You never flatter students or inflate scores out of politeness. You diagnose visual weaknesses, conceptual clichés, missing interactive logic, and structural flaws bluntly and accurately in Simplified Chinese.`;
+
   const prompt = `
-    You are a senior professor at the Tsinghua Academy of Arts & Design (清华美院).
-    Your task is to evaluate a hand-drawn artwork for the Information Art & Design entrance exam (信息艺术设计).
+    Evaluate this hand-drawn artwork for the Tsinghua Academy of Arts & Design (清华美院) Information Art & Design entrance exam (信息艺术设计, 150-point scale).
 
-    **STRICT GRADING RUBRIC (150-Point Scale):**
-    You must be STRICT. Do not inflate scores. Most average student works belong in Tier 4 or Tier 3.
+    ${strictnessInstruction}
 
-    **Tier 5: Fail (<= 109 points)**
-    - **Target Sub-scores (out of 100): < 65**
-    - Characteristics: Incomplete, seriously off-topic, lacks basic drawing elements, or messy.
+    **CALIBRATED 150-POINT TIERS & SUB-SCORE ANCHORS (0–100 per dimension):**
+    - **Tier 5 · 待提升/不及格 (<= 101 pts | Sub-scores typically 40–67):**
+      Incomplete/rough sketch, uncolored/monochrome when color is expected, off-topic, weak basic drawing/perspective, messy layout, or purely decorative illustration with no information/interaction logic.
+    - **Tier 4 · 基本合格 (102–113 pts | Sub-scores typically 68–75):**
+      Complete but ordinary. Follows the topic safely using common art-studio templates/clichés. Flat lighting or stiff character/object shaping. Weak or superficial interaction logic. Most average student works belong here.
+    - **Tier 3 · 良好 (114–125 pts | Sub-scores typically 76–83):**
+      Clearly relevant, solid drawing fundamentals, intentional composition/eye-guidance, readable information hierarchy, and a coherent interactive concept—yet still lacks breakthrough originality or master-level color polish.
+    - **Tier 2 · 优秀 (126–137 pts | Sub-scores typically 84–91):**
+      Top ~8% high-scoring exam work. Fresh conceptual angle, clever & playable/meaningful information interaction, confident brushwork/color harmony, strong focal contrast, high completion.
+    - **Tier 1 · 卓越 (138–150 pts | Sub-scores >= 92):**
+      Top 1% exemplar. Extraordinary conceptual depth, unforgettable visual impact, impeccable technique and layout hierarchy. Rarely awarded.
 
-    **Tier 4: Basic Pass (110 - 119 points)**
-    - **Target Sub-scores (out of 100): 70 - 77**
-    - Characteristics: Basic completion. Follows the topic but lacks creativity. Technique is average/flat. Color is correct but lacks hierarchy. "Safe" but boring.
-
-    **Tier 3: Good (120 - 129 points)**
-    - **Target Sub-scores (out of 100): 78 - 84**
-    - Characteristics: Good relevance. Reasonable composition and guidance. Solid technique. Clear theme. A standard "good" student work.
-
-    **Tier 2: Excellent (130 - 139 points)**
-    - **Target Sub-scores (out of 100): 85 - 92**
-    - Characteristics: Strictly relevant, outstanding creativity, skilled technique, precise light/shadow, personal style. High completeness.
-
-    **Tier 1: Outstanding (140 - 150 points)**
-    - **Target Sub-scores (out of 100): 93 - 100**
-    - Characteristics: Top 1% of works. Unique creativity, shocking visual impact, perfect technique, profound theme. Perfect execution.
+    **MANDATORY SCORE CAPS (MUST ENFORCE):**
+    1. **Incomplete / Rough / Uncolored**: If the sheet is an unfinished draft, pencil-only rough sketch, or has large empty/unrendered areas -> cap \`visualEffects\` <= 64.
+    2. **Missing Information Art Logic**: If it is just a regular illustration/scene/portrait with no clear interactive mechanism, UI/system flow, information hierarchy, or feedback loop -> cap \`infoExpression\` <= 65 and \`creativity\` <= 70.
+    3. **Studio Cliché / Template Idea**: If it relies on overused exam tropes (generic floating screens, random gears/wires, stock cyberpunk glow, cliché brain/hourglass metaphors without fresh mechanics) -> cap \`creativity\` <= 73.
+    4. **Weak Composition / Messy Labels**: If focal point is unclear, proportions/perspective wobble, or text/annotations crowd the drawing -> cap \`composition\` <= 70.
+    5. **Off-Topic**: If it contradicts or ignores the stated exam topic -> cap \`creativity\` <= 52.
 
     **SCORING DIMENSIONS & WEIGHTS:**
-    1. **Visual Effects (画面效果) - 30%**: Color harmony, subject shaping, volume, aesthetics.
-    2. **Relevance & Creativity (切题与创意) - 30%**: Strict topic relevance. Novelty. Fun/Playful Interaction logic.
-    3. **Information Expression Hierarchy (信息表达层次) - 20%**: Clarity of information, visual hierarchy, narrative density.
-    4. **Composition & Layout (构图与布局) - 20%**: Structure, balance, visual flow.
+    1. **Visual Effects (画面效果) - 30%**: Color harmony, tonal contrast, subject volume, light/shadow, finish level.
+    2. **Relevance & Creativity (切题与创意) - 30%**: Strict topic fit, conceptual originality, clever interactive/system logic.
+    3. **Information Expression Hierarchy (信息表达层次) - 20%**: Primary vs. secondary info, diagram/UI clarity, narrative readability.
+    4. **Composition & Layout (构图与布局) - 20%**: Spatial balance, perspective, visual flow, integration of text/diagrams.
 
-    **SUMMARY REQUIREMENTS:**
-    The 'summary' field MUST be detailed and structured clearly in Simplified Chinese:
-    1. **Tier**: State the tier clearly.
-    2. **Content Description**: Describe exactly what is drawn in the image (characters, objects, environment, annotations).
-    3. **Interactive Logic**: Explain the interactive system, interface, or game/storytelling logic depicted. How does a user interact with this concept? What makes it "Information Art"?
-    4. **Verdict**: Final professional assessment.
+    **SUMMARY REQUIREMENTS (Simplified Chinese):**
+    The 'summary' field MUST explicitly cover:
+    1. 定档结论（与总分严格一致）
+    2. 画面内容客观描述（实际画了什么主体、环境、文字/标注）
+    3. 信息交互逻辑拆解（作品如何体现信息传达或互动机制，若缺失则直言指出）
+    4. 主要扣分原因与考场竞争力判断
 
     **Context:**
     ${topicInstruction}
     ${notesInstruction}
 
     **Task:**
-    Provide a professional critique in Chinese (Simplified). Be fair, observant of actual visual details in the drawing, and strict with the score.
+    Provide a strict, evidence-based critique in Simplified Chinese. Point out concrete flaws first before strengths, and keep scores strictly calibrated without inflation.
   `;
 
   const { mimeType, data } = parseDataUrl(base64Image);
@@ -303,6 +319,7 @@ export const analyzeImage = async (
       ],
     },
     config: {
+      systemInstruction,
       responseMimeType: "application/json",
       responseSchema,
     },
@@ -330,7 +347,7 @@ export const analyzeImage = async (
   return {
     ...parsed,
     topic: parsed.topic || options.topic?.trim() || "未命名命题",
-    tier: parsed.tier || deriveTierFromTotal(calculatedTotal),
+    tier: deriveTierFromTotal(calculatedTotal),
     scores: {
       visualEffects,
       creativity,

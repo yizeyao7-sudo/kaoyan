@@ -14,6 +14,7 @@ import {
   prepareImageForAnalysis,
   rotateImageDataUrl,
 } from '../utils/imageUtils';
+import { StrictnessLevel } from '../types';
 
 interface UploadSectionProps {
   hasApiKey: boolean;
@@ -23,6 +24,7 @@ interface UploadSectionProps {
     imageDataUrl: string;
     topic: string;
     notes: string;
+    strictness: StrictnessLevel;
   }) => void;
 }
 
@@ -46,6 +48,7 @@ export const UploadSection: React.FC<UploadSectionProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [topic, setTopic] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
+  const [strictness, setStrictness] = useState<StrictnessLevel>('strict');
   const [preview, setPreview] = useState<PreparedImage | null>(null);
 
   const handleFile = async (file: File) => {
@@ -133,6 +136,7 @@ export const UploadSection: React.FC<UploadSectionProps> = ({
       imageDataUrl: preview.dataUrl,
       topic: topic.trim(),
       notes: notes.trim(),
+      strictness,
     });
   };
 
@@ -351,6 +355,35 @@ export const UploadSection: React.FC<UploadSectionProps> = ({
                   placeholder="可补充说明您的交互机制构思、创作时长（如 3 小时速写）或希望重点诊断的环节..."
                   className="w-full px-3.5 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-tsinghua-purple/30 focus:border-tsinghua-purple text-stone-900 placeholder-stone-400 resize-none"
                 />
+              </div>
+
+              {/* Strictness Selector */}
+              <div className="space-y-2">
+                <span className="block text-sm font-medium text-stone-800">评判严格尺度</span>
+                <div className="grid grid-cols-2 gap-1.5 p-1 bg-stone-100 rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => setStrictness('strict')}
+                    className={`py-2 px-3 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                      strictness === 'strict'
+                        ? 'bg-white text-stone-900 shadow-xs'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    清华标准（严格压分）
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStrictness('ultra')}
+                    className={`py-2 px-3 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                      strictness === 'ultra'
+                        ? 'bg-white text-stone-900 shadow-xs'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    考场淘汰模式（极严）
+                  </button>
+                </div>
               </div>
             </div>
 

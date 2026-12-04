@@ -23,6 +23,7 @@ import {
   AppState,
   EvaluationResult,
   HistoryRecord,
+  StrictnessLevel,
 } from './types';
 import { AlertTriangle, KeyRound } from 'lucide-react';
 
@@ -56,6 +57,7 @@ const App: React.FC = () => {
     imageDataUrl: string;
     topic: string;
     notes: string;
+    strictness: StrictnessLevel;
   }) => {
     if (!apiSettings.apiKey.trim()) {
       setApiModalOpen(true);
@@ -76,6 +78,7 @@ const App: React.FC = () => {
           topic: payload.topic,
           notes: payload.notes,
           model: apiSettings.model,
+          strictness: payload.strictness,
         }
       );
 

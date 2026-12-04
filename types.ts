@@ -25,6 +25,8 @@ export type AppState = 'idle' | 'analyzing' | 'complete' | 'error';
 
 export type ActiveTab = 'evaluate' | 'rubric' | 'history';
 
+export type StrictnessLevel = 'strict' | 'ultra';
+
 export type StoragePersistence = 'local' | 'session';
 
 export interface ApiSettings {

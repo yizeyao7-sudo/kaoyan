@@ -49,19 +49,19 @@ export const ResultDashboard: React.FC<ResultDashboardProps> = ({
   ];
 
   const getScoreColor = (score: number) => {
-    if (score >= 130) return 'text-tsinghua-purple';
-    if (score >= 120) return 'text-emerald-700';
-    if (score >= 110) return 'text-amber-700';
+    if (score >= 126) return 'text-tsinghua-purple';
+    if (score >= 114) return 'text-emerald-700';
+    if (score >= 102) return 'text-amber-700';
     return 'text-red-700';
   };
 
   const getTierLabel = (score: number) => {
     if (result.tier) return result.tier;
-    if (score >= 140) return '第一档 · 卓越';
-    if (score >= 130) return '第二档 · 优秀';
-    if (score >= 120) return '第三档 · 良好';
-    if (score >= 110) return '第四档 · 基本合格';
-    return '第五档 · 不及格';
+    if (score >= 138) return '第一档 · 卓越';
+    if (score >= 126) return '第二档 · 优秀';
+    if (score >= 114) return '第三档 · 良好';
+    if (score >= 102) return '第四档 · 基本合格';
+    return '第五档 · 待提升（不及格）';
   };
 
   const formatTimestamp = (iso?: string) => {
