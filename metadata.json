@@ -1,0 +1,6 @@
+{
+  "name": "清华美院 · 智评 — 手绘信息方向考卷 AI 评判系统",
+  "description": "清华美院手绘信息艺术设计方向考卷 AI 智能评判系统，支持访客自备 Gemini API Key，提供构图、色彩、信息表达与创意四维 150 分制专业评测。",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
